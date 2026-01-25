@@ -24,6 +24,7 @@ jspm_packages/
 # Optional npm cache directory
 .npm
 
+dist/
 # Optional REPL history
 .node_repl_history
 
@@ -43,3 +44,9 @@ public/css/tailwind.output.css
 
 # Yarn Integrity file
 .yarn-integrity
+
+#firebase
+.firebase/
+firebase-debug.log
+ui-debug.log
+.runtimeconfig.json
