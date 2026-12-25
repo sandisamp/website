@@ -1,23 +1,19 @@
 {
   "name": "sanidhya-dev",
-  "version": "1.0.0",
-  "main": "index.js",
+  "version": "2.0.0",
+  "private": true,
+  "description": "Source for sanidhya.dev",
+  "type": "module",
   "scripts": {
-    "start": "node server.js",
-    "dev": "nodemon"
+    "build": "node build.mjs",
+    "test": "node --test",
+    "preview": "npm run build && npx --yes serve dist"
   },
-  "keywords": [],
-  "author": "",
   "license": "ISC",
-  "description": "",
-  "dependencies": {
-    "express": "^4.21.2"
-  },
   "devDependencies": {
-    "autoprefixer": "^10.4.20",
-    "nodemon": "^3.1.9",
-    "postcss": "^8.4.49",
-    "tailwindcss": "^3.4.17"
-  },
-  "type": "module"
+    "@fontsource-variable/archivo": "5.3.1",
+    "esbuild": "^0.25.0",
+    "sharp": "^0.34.0",
+    "three": "0.188.0"
+  }
 }

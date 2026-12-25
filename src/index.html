@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sanidhya | Software engineer</title>
+<meta name="description" content="Software engineer in Bangalore working on backend, automation and cloud. See {{TOTAL}} pull requests merged into OpenPBS, OpenShift and IBM's OpenShift tooling.">
+<link rel="canonical" href="https://sanidhya.dev/">
+<meta name="theme-color" content="#CBD8DA">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sanidhya.dev/">
+<meta property="og:title" content="Sanidhya | Software engineer">
+<meta property="og:description" content="Backend, automation and cloud. Drain a machine and see where the work goes.">
+<meta property="og:image" content="https://sanidhya.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preload" href="{{FONT}}" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="{{CSS}}">
+<script type="module" src="{{JS}}"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header>
+  <a class="brand" href="/">sanidhya.dev</a>
+  <nav aria-label="Main">
+    <a href="#work">Work</a>
+    <a class="opt" href="#about">About</a>
+    <a href="https://github.com/sandisamp">GitHub</a>
+    <a href="https://linkedin.com/in/sanidhya-s">LinkedIn</a>
+  </nav>
+</header>
+<main id="main">
+<div class="story">
+  <section class="intro chapter" data-chapter="hero">
+    <h1>Sanidhya</h1>
+    <div class="hello">
+      <p class="lead">I'm a software engineer in Bangalore, working at Red Hat. I build backend, automation and cloud tooling.</p>
+      <p>Each block is a pull request I've had merged into OpenPBS, OpenShift or IBM's OpenShift tooling. There are {{TOTAL}}. Drain a machine and see where the work goes.</p>
+      <a class="tag ui" href="#next">This site is under construction. <span>See what's coming</span></a>
+    </div>
+  </section>
+  <div id="stage" data-chapter="hero">
+    <div id="fit">{{DRAWINGS}}</div>
+    <canvas id="canvas" aria-hidden="true"></canvas>
+    <div id="ticket" hidden>
+      <div class="row ui"><span class="swatch"></span><span class="t-project"></span><button class="close" type="button" aria-label="Close">&times;</button></div>
+      <a href="https://github.com/sandisamp"></a>
+      <div class="ui t-date"></div>
+    </div>
+  </div>
+  <div id="controls" hidden>
+    <div class="machines">
+      <button type="button" data-machine="0"><span>Machine A<span class="jobs">{{PBS}} jobs</span></span><span class="verb">Drain</span></button>
+      <button type="button" data-machine="1"><span>Machine B<span class="jobs">{{OSH}} jobs</span></span><span class="verb">Drain</span></button>
+      <button type="button" data-machine="2"><span>Machine C<span class="jobs">{{IBM}} jobs</span></span><span class="verb">Drain</span></button>
+    </div>
+    <div class="options">
+      <fieldset><legend class="vh">How to place the work</legend>
+        <label><input type="radio" name="policy" value="group" checked autocomplete="off">Group by project</label>
+        <label><input type="radio" name="policy" value="spread" autocomplete="off">Spread evenly</label>
+        <label><input type="radio" name="policy" value="pack" autocomplete="off">Pack tight</label>
+      </fieldset>
+      <button id="reset" type="button" hidden>Reset</button>
+      <p id="status" class="ui" role="status"></p>
+    </div>
+  </div>
+  <section class="chapter" id="work" data-chapter="years">
+    <div class="copy">
+      <h2 class="vh">Work</h2>
+      <h3>Testing a job scheduler</h3>
+      <p>OpenPBS schedules jobs on high-performance computing clusters. I had {{PBS}} pull requests merged there between 2018 and 2022, mostly on its tests, packaging and CI.</p>
+      <p>The largest thread was a tool that lets developers run CI on their own machine, in containers. I later simplified it and added systemd and support for tests that need several nodes.</p>
+      <ul class="links">
+        <li><a href="https://github.com/openpbs/openpbs/pull/1396"><span>CI tool for developers</span><span>2019</span></a></li>
+        <li><a href="https://github.com/openpbs/openpbs/pull/1407"><span>Fix Travis reporting a pass when the build failed</span><span>2019</span></a></li>
+        <li><a href="https://github.com/openpbs/openpbs/pull/1858"><span>Simpler CI with multi-node support</span><span>2020</span></a></li>
+      </ul>
+    </div>
+  </section>
+  <section class="chapter" data-chapter="partitions">
+    <div class="copy">
+      <h3>Turning mainframe partitions into nodes</h3>
+      <p>An IBM Z mainframe can be divided into logical partitions, or LPARs. IBM's Ansible playbooks automate installing OpenShift on that hardware. I added support for using LPARs as cluster nodes.</p>
+      <ul class="links">
+        <li><a href="https://github.com/IBM/Ansible-OpenShift-Provisioning/pull/241"><span>Install on LPARs as nodes</span><span>2024</span></a></li>
+        <li><a href="https://github.com/IBM/Ansible-OpenShift-Provisioning/pull/353"><span>Fix LPAR boot parameters</span><span>2024</span></a></li>
+        <li><a href="https://github.com/IBM/Ansible-OpenShift-Provisioning/pull/463"><span>Label instructions and automatic protective labels</span><span>2026</span></a></li>
+      </ul>
+    </div>
+  </section>
+  <section class="chapter" data-chapter="mainframe">
+    <div class="copy">
+      <h3>OpenShift on s390x</h3>
+      <p>s390x is the processor architecture of IBM Z. My OpenShift changes help it work and get tested there. One made the Secrets Store CSI driver operator appear in the software catalog on s390x clusters.</p>
+      <ul class="links">
+        <li><a href="https://github.com/openshift/secrets-store-csi-driver-operator/pull/109"><span>Enable the secrets driver operator on IBM Z</span><span>2026</span></a></li>
+        <li><a href="https://github.com/openshift/release/pull/75910"><span>Send IBM Z test results to Slack</span><span>2026</span></a></li>
+        <li><a href="https://github.com/openshift/origin/pull/31929"><span>Update the s390x image registry exception</span><span>2026</span></a></li>
+      </ul>
+    </div>
+  </section>
+</div>
+
+<section class="log band grid">
+  <h2>All {{TOTAL}}, in order</h2>
+  <p>Pull requests merged into public upstream projects, January 2018 to December 2026.</p>
+  <div id="filters" role="group" aria-label="Filter by project" hidden>{{FILTERS}}</div>
+  <div id="log">{{LOG}}</div>
+  <button id="more" type="button" hidden>Show all {{TOTAL}}</button>
+</section>
+
+<section class="own band grid">
+  <h2>Things I've built for myself</h2>
+  <ul>
+    <li><a href="https://github.com/sandisamp/blockchain-tut"><h3>blockchain-tut</h3><p>A blockchain in Go, built up package by package: core, crypto, network and types. This is the one I'm working on now.</p></a></li>
+    <li><a href="https://github.com/sandisamp/memb_express_flutter"><h3>memb_express_flutter</h3><p>A personalised dictionary app, built with Flutter in 2020.</p></a></li>
+    <li><a href="https://github.com/sandisamp/Diabetes-Type-II-prediction"><h3>Diabetes prediction</h3><p>Python classifiers for predicting type II diabetes, combined into an ensemble, from 2017.</p></a></li>
+    <li><a href="https://github.com/sandisamp/TravelBuddy"><h3>TravelBuddy</h3><p>An Android travel helper that finds nearby hotels and restaurants with Google Maps, from 2017.</p></a></li>
+  </ul>
+</section>
+
+<section class="petrol band grid" id="about">
+  <figure class="portrait"><picture>
+    <source type="image/avif" srcset="{{avif400}} 400w, {{avif640}} 640w" sizes="(max-width: 899px) 90vw, 38vw">
+    <source type="image/webp" srcset="{{webp400}} 400w, {{webp640}} 640w" sizes="(max-width: 899px) 90vw, 38vw">
+    <img src="{{jpg640}}" width="640" height="800" loading="lazy" decoding="async" alt="Sanidhya, wearing glasses and a blue T-shirt, in a cafe">
+  </picture></figure>
+  <div class="about">
+    <h2>Automate the dull parts</h2>
+    <p>I like taking repetitive work out of the way so people can spend their time on what matters. That's the common thread in my work, from CI tools to cluster installs.</p>
+    <p>I work mostly with Python, Go, Shell and Ansible, on Kubernetes and OpenShift. I also use JavaScript, Node.js and Git.</p>
+    <p>I'm currently getting deeper into Go, Kubernetes, Ansible and algorithms. I'd like to collaborate on backend frameworks, cloud native projects and blockchain.</p>
+    <p>Away from work, I'm usually brewing coffee or playing PC games.</p>
+  </div>
+</section>
+
+<section class="next band grid" id="next">
+  <div class="words">
+    <h2>This part is cordoned off</h2>
+    <p>In Kubernetes, you cordon a machine when you don't want new work placed on it yet. This site is still under construction, and three things are waiting to move in.</p>
+  </div>
+  <div class="cordon">{{CORDON}}</div>
+  <ul class="waiting">
+    <li><strong>Blog posts</strong>on software engineering</li>
+    <li><strong>Project write-ups</strong>with more detail than a pull request</li>
+    <li><strong>More ways to get in touch</strong>beyond LinkedIn and GitHub</li>
+  </ul>
+</section>
+
+<section class="contact band grid">
+  <h2>Working on something similar?</h2>
+  <p class="lead">If it involves backend frameworks, cloud native tools or blockchain, I'd like to hear about it.</p>
+  <p class="go"><a class="btn" href="https://linkedin.com/in/sanidhya-s">Message me on LinkedIn</a><a href="https://github.com/sandisamp">See my GitHub</a></p>
+</section>
+</main>
+<footer class="ui">Sanidhya, Bangalore</footer>
+</body>
+</html>
