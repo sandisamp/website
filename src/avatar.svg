@@ -34,7 +34,7 @@
       <path d="M308 350c8-7 20-7 28 0M220 346l-14-4M424 346l14-4" fill="none" stroke-linecap="round"/>
     </g>
     <path d="M232 354l18-10M348 354l18-10" stroke="#fff" stroke-opacity=".7" stroke-width="5" stroke-linecap="round"/>
-    <g class="hair">
+    <g class="hair"><path d="M431 296l8 40" stroke="#120E0F" stroke-width="12" stroke-linecap="round"/>
       <path d="M206 350c-26-54-30-120 2-160 14-44 74-76 128-70 60-20 130 4 142 52 14 48-8 116-38 176-2-40-8-66-24-86-34 6-66-4-88-24-18 22-62 20-86 38-20 14-30 42-36 74z" fill="#1D1717"/>
       <path d="M336 120c60-20 130 4 142 52 14 48-8 116-38 176-2-40-8-66-24-86 30-44 18-116-80-142z" fill="#120E0F"/>
       <path d="M236 224c10-40 50-66 96-66M262 238c16-34 56-52 104-46M352 230c34 6 62-4 78-26" fill="none" stroke="#4A3B38" stroke-width="6" stroke-linecap="round"/>
