@@ -9,8 +9,8 @@ export const PITCH = (32 * Math.PI) / 180;
 export const at = (r, f) => ({ x: (r + f) * S, z: (f - r) * S });
 
 export const C = {
-  ink: '#0B2730', petrol: '#123C49', steel: '#7E98A0', pale: '#C2D0D3', white: '#E9EFF0',
-  marigold: '#F4B223', red: '#C92A1A', blue: '#1D5BC4', green: '#1E8A5F',
+  ink: '#5C8A9A', petrol: '#1D4A5A', steel: '#8BA5AD', pale: '#C2D0D3', white: '#E9EFF0',
+  marigold: '#F4B223', red: '#E5483A', blue: '#3B7BEA', green: '#2FAE7C',
 };
 
 const clamp = (n) => Math.max(0, Math.min(1, n));
@@ -173,9 +173,9 @@ export function viewOf(chapter) {
 export function tapedOff() {
   const e = 1.95, H = 1.1, out = [];
   const post = (i, k, o) => out.push(part('box', i * e, 0, k * e, 0.16, H, 0.16, C.ink, { o }));
-  const tape = (i, k, alongX, o) => out.push(part('box', i * e, H - 0.42, k * e, alongX ? 2 * e - 0.16 : 0.05, 0.24, alongX ? 0.05 : 2 * e - 0.16, C.ink, { o }));
+  const tape = (i, k, alongX, o) => out.push(part('box', i * e, H - 0.42, k * e, alongX ? 2 * e - 0.16 : 0.05, 0.24, alongX ? 0.05 : 2 * e - 0.16, C.marigold, { o }));
   post(-1, -1, 0); tape(0, -1, true, 0); tape(-1, 0, false, 0); post(1, -1, 1); post(-1, 1, 1);
-  out.push(part('box', 0, 0, 0, 3.4, 0.45, 3.4, C.pale, { o: 2 }));
+  out.push(part('box', 0, 0, 0, 3.4, 0.45, 3.4, C.petrol, { o: 2 }));
   tape(1, 0, false, 3); tape(0, 1, true, 3); post(1, 1, 4);
   return out;
 }

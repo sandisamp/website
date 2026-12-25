@@ -32,7 +32,7 @@ export function createScene({ canvas, fit, still, onPick }) {
   Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 });
   sun.shadow.radius = 3;
   sun.shadow.normalBias = 0.03;
-  const floor = new Mesh(new PlaneGeometry(120, 120), new ShadowMaterial({ color: C.ink, opacity: 0.24 }));
+  const floor = new Mesh(new PlaneGeometry(120, 120), new ShadowMaterial({ color: '#000000', opacity: 0.45 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
   scene.add(sun, sun.target, floor);

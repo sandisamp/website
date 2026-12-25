@@ -33,6 +33,6 @@ export function drawing(view, groups, { cls = '', labels = [] } = {}) {
   const w = (view.r1 - view.r0).toFixed(2), h = (view.y1 - view.y0).toFixed(2);
   return `<svg class="${cls}" viewBox="${view.r0.toFixed(2)} ${(-view.y1).toFixed(2)} ${w} ${h}" aria-hidden="true" focusable="false">` +
     `<g class="labels">${labels.map((l) => `<text x="${l.r}" y="${(l.f * sin).toFixed(2)}">${l.text}</text>`).join('')}</g>` +
-    `<g class="shapes" stroke="#0B2730" stroke-width="1" stroke-linejoin="round">${groups.map((g) =>
+    `<g class="shapes" stroke="#071116" stroke-width="1" stroke-linejoin="round">${groups.map((g) =>
       `<g transform="translate(${g.r} ${(g.f * sin).toFixed(3)})">${shapes(g.parts)}</g>`).join('')}</g></svg>`;
 }
