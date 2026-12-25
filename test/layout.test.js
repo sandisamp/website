@@ -1,14 +1,23 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { jobs, hero, cluster, partitions, mainframe } from '../src/layout.js';
+import { WORK, LOOPS } from '../src/dioramas.js';
 
-test('no two blocks in the hero share a position', () => {
-  const spots = hero(jobs).blocks.map((b) => [b.x, b.y, b.z].map((n) => n.toFixed(3)).join());
-  assert.equal(new Set(spots).size, jobs.length);
-});
+const close = (a, b) => ['x', 'y', 'z', 'w', 'h', 'd', 's'].every((k) => Math.abs(a[k] - b[k]) < 0.02);
 
-test('each chapter shows only its own kind of work', () => {
-  [cluster, mainframe, partitions].forEach((formation, home) => {
-    formation(jobs).blocks.forEach((b, i) => assert.equal(b.s > 0, jobs[i].home === home));
+for (const { id, frame } of WORK) {
+  test(`${id}: every frame is complete and valid`, () => {
+    const count = frame(0).length;
+    for (let t = 0; t < 30; t += 0.05) {
+      const parts = frame(t);
+      assert.equal(parts.length, count);
+      for (const p of parts) {
+        for (const k of ['x', 'y', 'z', 'w', 'h', 'd', 's', 'ry']) assert.ok(Number.isFinite(p[k]), `${k} at ${t}`);
+        assert.match(p.c, /^#[0-9a-f]{6}$/i);
+      }
+    }
   });
-});
+  test(`${id}: loops without a jump`, () => {
+    const end = frame(LOOPS[id] - 0.001), start = frame(LOOPS[id] + 0.001);
+    end.forEach((p, i) => { if (p.s > 0.02 && start[i].s > 0.02) assert.ok(close(p, start[i]), `part ${i}`); });
+  });
+}

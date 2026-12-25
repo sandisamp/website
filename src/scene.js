@@ -1,91 +1,79 @@
-// The live 3D stage. Draws only while something is moving.
+// The live 3D stage: four running models and a camera that moves between them.
 import {
-  WebGLRenderer, Scene, OrthographicCamera, HemisphereLight, DirectionalLight, InstancedMesh, Mesh, Group,
-  MeshLambertMaterial, ShadowMaterial, BoxGeometry, PlaneGeometry, LatheGeometry, TorusGeometry, CylinderGeometry,
-  Object3D, Color, Vector2, Raycaster, PCFShadowMap,
+  WebGLRenderer, Scene, OrthographicCamera, HemisphereLight, DirectionalLight, Mesh, Group, MeshLambertMaterial,
+  ShadowMaterial, BoxGeometry, PlaneGeometry, CylinderGeometry, Vector2, Raycaster, PCFShadowMap,
 } from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { BLOCK, COLORS, PITCH } from './layout.js';
+import { WORK, C, PITCH, at, viewOf } from './dioramas.js';
 
-const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
-const lerp = (a, b, t) => a + (b - a) * t;
+const lerp = (a, b, k) => a + (b - a) * k;
+const ease = (k) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2);
+const settle = (k) => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2; // slight overshoot
 
-export function createScene({ canvas, fit, colors, still, active, areaOf, onPick }) {
+export function createScene({ canvas, fit, still, onPick }) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
-  const small = matchMedia('(max-width: 899px)');
-  let ratioCap = small.matches ? 1.75 : 2;
+  const small = matchMedia('(max-width: 899px)').matches;
+  let ratioCap = small ? 1.75 : 2;
 
   const scene = new Scene();
-  const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 120);
+  const camera = new OrthographicCamera(-1, 1, 1, -1, 1, 140);
   const c = Math.cos(PITCH) * Math.SQRT1_2;
-  camera.position.set(c * 50, Math.sin(PITCH) * 50, c * 50);
+  const middle = at(0, 6);
+  camera.position.set(c * 60, Math.sin(PITCH) * 60, c * 60);
   camera.lookAt(0, 0, 0);
-
   scene.add(new HemisphereLight('#ffffff', '#9fb4ba', 2.1));
   const sun = new DirectionalLight('#fff6e6', 2.1);
-  sun.position.set(-7, 22, 13);
+  sun.position.set(middle.x - 7, 22, middle.z + 13);
+  sun.target.position.set(middle.x, 0, middle.z);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(small.matches ? 1024 : 2048, small.matches ? 1024 : 2048);
-  Object.assign(sun.shadow.camera, { left: -15, right: 15, top: 15, bottom: -15, near: 1, far: 60 });
-  sun.shadow.radius = 4;
+  sun.shadow.mapSize.setScalar(small ? 1024 : 2048);
+  Object.assign(sun.shadow.camera, { left: -13, right: 13, top: 13, bottom: -13, near: 1, far: 60 });
+  sun.shadow.radius = 3;
   sun.shadow.normalBias = 0.03;
-  scene.add(sun);
-
-  const floor = new Mesh(new PlaneGeometry(90, 90), new ShadowMaterial({ color: COLORS.ink, opacity: 0.24 }));
+  const floor = new Mesh(new PlaneGeometry(120, 120), new ShadowMaterial({ color: C.ink, opacity: 0.24 }));
   floor.rotation.x = -Math.PI / 2;
   floor.receiveShadow = true;
-  scene.add(floor);
+  scene.add(sun, sun.target, floor);
 
-  const N = colors.length;
-  const blocks = new InstancedMesh(new RoundedBoxGeometry(BLOCK.w, BLOCK.h, BLOCK.d, 3, 0.07), new MeshLambertMaterial(), N);
-  blocks.castShadow = blocks.receiveShadow = true;
-  blocks.frustumCulled = false;
-  colors.forEach((hex, i) => blocks.setColorAt(i, new Color(hex)));
-  scene.add(blocks);
+  const cube = new BoxGeometry(1, 1, 1), tube = new CylinderGeometry(0.5, 0.5, 1, 40), soft = new Map();
+  const softBox = (p) => {
+    const key = `${p.w}|${p.d}`;
+    if (!soft.has(key)) soft.set(key, new RoundedBoxGeometry(p.w, 1, p.d, 3, 0.07));
+    return soft.get(key);
+  };
 
-  const mug = new Group();
-  const china = new MeshLambertMaterial({ color: '#F4F7F7' });
-  const cup = new Mesh(new LatheGeometry([[0, 0], [0.2, 0], [0.26, 0.05], [0.29, 0.5], [0.25, 0.5], [0.23, 0.42]].map((p) => new Vector2(...p)), 28), china);
-  const handle = new Mesh(new TorusGeometry(0.13, 0.04, 10, 20), china);
-  handle.position.set(0.33, 0.26, 0);
-  const coffee = new Mesh(new CylinderGeometry(0.24, 0.24, 0.02, 24), new MeshLambertMaterial({ color: '#4A2A17' }));
-  coffee.position.y = 0.42;
-  mug.add(cup, handle, coffee);
-  mug.traverse((o) => { o.castShadow = true; });
-  mug.scale.setScalar(1.25);
-  scene.add(mug);
+  const models = WORK.map((work, index) => {
+    const group = new Group(), { x, z } = at(...work.spot);
+    group.position.set(x, 0, z);
+    const meshes = work.frame(work.still).map((p) => {
+      const m = new Mesh(p.k === 'soft' ? softBox(p) : p.k === 'cyl' ? tube : cube, new MeshLambertMaterial({ transparent: p.a < 1, opacity: p.a }));
+      m.castShadow = p.a === 1;
+      m.receiveShadow = p.a === 1;
+      m.userData.index = index;
+      group.add(m);
+      return m;
+    });
+    scene.add(group);
+    return { work, group, meshes, size: 0, from: 0, to: 0, start: 0, lift: 0 };
+  });
 
-  const unit = new BoxGeometry(1, 1, 1);
-  let props = [];
-  let propsKey = '';
-  function setProps(list, key) {
-    const fresh = key !== propsKey;
-    if (fresh) {
-      for (const m of props) { scene.remove(m); m.material.dispose(); }
-      props = list.map(() => {
-        const m = new Mesh(unit, new MeshLambertMaterial());
-        m.castShadow = m.receiveShadow = true;
-        scene.add(m);
-        return m;
-      });
-      propsKey = key;
-    }
-    list.forEach((p, i) => {
-      const m = props[i];
-      m.material.color.set(p.color);
-      m.userData = { p, area: p.area, start: fresh && !still() ? now() : 0 };
+  function pose(model, t) {
+    model.work.frame(t).forEach((p, i) => {
+      const m = model.meshes[i], h = p.h * p.s;
+      m.visible = p.s > 0.01 && h > 0.002;
+      if (!m.visible) return;
+      m.position.set(p.x, p.y + h / 2, p.z);
+      m.rotation.set(0, p.ry, p.rz);
+      if (p.k === 'soft') m.scale.set(p.s, h, p.s); else m.scale.set(p.w * p.s, h, p.d * p.s);
+      m.material.color.set(p.c);
     });
   }
 
+  let chapter = null, raised = -1, paused = false, clock = 0, last = 0, raf = 0, visible = true, slow = 0;
+  let view = null, viewFrom = null, viewStart = 0;
   const now = () => performance.now();
-  const items = Array.from({ length: N + 1 }, () => ({ from: null, to: null, cur: null, t0: 0, dur: 0, arc: 0 }));
-  const lift = new Float32Array(N);
-  let raised = -1;
-  let view = null, viewFrom = null, viewTo = null, viewStart = 0;
-  let raf = 0, visible = true, slow = 0, last = 0;
-  const dummy = new Object3D();
 
   function frameFor(v) {
     const a = canvas.getBoundingClientRect(), b = fit.getBoundingClientRect();
@@ -97,136 +85,87 @@ export function createScene({ canvas, fit, colors, still, active, areaOf, onPick
     };
   }
 
-  function show(layout, key, { mugAt, hop = false } = {}) {
-    const t = now(), instant = still() || !view;
-    setProps(layout.props, key);
-    const target = [...layout.blocks, mugAt ? { ...mugAt, s: 1 } : { x: 0, y: 0, z: 0, s: 0 }];
-    const moving = [];
-    target.forEach((to, i) => {
-      const it = items[i];
-      if (instant) { it.cur = { ...to }; it.from = it.to = it.cur; it.dur = 0; return; }
-      const d = Math.hypot(to.x - it.cur.x, to.y - it.cur.y, to.z - it.cur.z);
-      if (d > 0.001 || to.s !== it.cur.s || hop) moving.push([i, d]);
-      it.to = to;
+  function show(next) {
+    const first = chapter === null, t = now();
+    chapter = next;
+    models.forEach((m, i) => {
+      const to = next === 'hero' || m.work.id === next ? 1 : 0;
+      m.from = m.size; m.to = to; m.start = t + (first ? i * 140 : 0);
+      if (still()) m.size = m.from = to;
     });
-    const step = Math.min(28, 1050 / Math.max(1, moving.length));
-    moving.forEach(([i, d], n) => {
-      const it = items[i];
-      // A block arriving from nothing grows in place rather than flying from the origin.
-      it.from = it.cur.s === 0 ? { ...it.to, y: it.to.y + 1.5, s: 0 } : { ...it.cur };
-      if (it.to.s === 0) it.to = { ...it.from, y: Math.max(0, it.from.y - 0.4), s: 0 };
-      it.t0 = t + n * step; it.dur = 620;
-      it.arc = hop ? 0.7 : it.to.s === 0 || it.cur.s === 0 ? 0 : 1.1 + d * 0.13;
-    });
-    viewTo = layout.view;
-    viewFrom = view; viewStart = t;
-    if (instant) { view = frameFor(viewTo); viewFrom = null; }
+    viewFrom = first || still() ? null : view;
+    viewStart = t;
     wake();
   }
 
   function draw() {
     raf = 0;
-    const t = now();
-    let busy = false;
-    items.forEach((it, i) => {
-      if (!it.cur) return;
-      let squash = 1;
-      if (it.dur) {
-        const k = Math.min(1, Math.max(0, (t - it.t0) / it.dur));
-        const e = ease(k);
-        it.cur = {
-          x: lerp(it.from.x, it.to.x, e), z: lerp(it.from.z, it.to.z, e), s: lerp(it.from.s, it.to.s, e),
-          y: lerp(it.from.y, it.to.y, e) + it.arc * 4 * e * (1 - e),
-        };
-        const after = (t - it.t0 - it.dur) / 160;
-        if (after > 0 && after < 1) squash = 1 - 0.06 * Math.sin(after * Math.PI);
-        if (after >= 1) { it.dur = 0; it.cur = { ...it.to }; } else busy = true;
-      }
-      if (i === N) {
-        mug.position.set(it.cur.x, it.cur.y + lift[0], it.cur.z);
-        mug.scale.setScalar(Math.max(0.0001, 1.25 * it.cur.s));
-        return;
-      }
-      const goal = areaOf(i) === raised ? 0.3 : 0;
-      lift[i] = still() ? goal : lerp(lift[i], goal, 0.22);
-      if (Math.abs(lift[i] - goal) > 0.004) busy = true; else lift[i] = goal;
-      const h = BLOCK.h * it.cur.s * squash;
-      dummy.position.set(it.cur.x, it.cur.y + h / 2 + lift[i], it.cur.z);
-      dummy.scale.set(it.cur.s || 0.0001, it.cur.s * squash || 0.0001, it.cur.s || 0.0001);
-      dummy.updateMatrix();
-      blocks.setMatrixAt(i, dummy.matrix);
+    const t = now(), step = last ? Math.min(0.05, (t - last) / 1000) : 0;
+    const frozen = paused || still();
+    if (!frozen) clock += step;
+    let busy = !frozen;
+
+    models.forEach((m, i) => {
+      const k = Math.min(1, Math.max(0, (t - m.start) / 650));
+      if (k < 1 && !still()) busy = true;
+      m.size = still() ? m.to : lerp(m.from, m.to, m.to ? settle(k) : ease(k));
+      const goal = i === raised ? 0.35 : 0;
+      m.lift = still() ? 0 : lerp(m.lift, goal, 0.2);
+      if (Math.abs(m.lift - goal) > 0.005 && !still()) busy = true;
+      m.group.visible = m.size > 0.01;
+      m.group.scale.setScalar(Math.max(0.01, m.size));
+      m.group.position.y = m.lift;
+      // A small offset per model keeps them from all peaking at once.
+      if (m.group.visible) pose(m, still() ? m.work.still : clock + m.work.still);
     });
-    blocks.instanceMatrix.needsUpdate = true;
 
-    for (const m of props) {
-      const { p, start } = m.userData;
-      const k = start ? Math.min(1, (t - start) / 420) : 1;
-      if (k < 1) busy = true;
-      const h = Math.max(0.001, p.h * ease(k));
-      m.scale.set(p.w, h, p.d);
-      m.position.set(p.x, p.y * ease(k) + h / 2, p.z);
-    }
-
-    if (viewTo) {
-      const goal = frameFor(viewTo);
-      const k = viewFrom ? Math.min(1, (t - viewStart) / 900) : 1;
-      if (k < 1) {
-        busy = true;
-        const e = ease(k);
-        view = { scale: lerp(viewFrom.scale, goal.scale, e), ox: lerp(viewFrom.ox, goal.ox, e), oy: lerp(viewFrom.oy, goal.oy, e) };
-      } else { view = goal; viewFrom = null; }
-      const W = canvas.clientWidth, H = canvas.clientHeight;
-      Object.assign(camera, {
-        left: -view.ox / view.scale, right: (W - view.ox) / view.scale,
-        top: view.oy / view.scale, bottom: -(H - view.oy) / view.scale,
-      });
-      camera.updateProjectionMatrix();
-    }
+    const goal = frameFor(viewOf(chapter));
+    const k = viewFrom ? Math.min(1, (t - viewStart) / 950) : 1, e = ease(k);
+    if (k < 1) {
+      busy = true;
+      view = { scale: lerp(viewFrom.scale, goal.scale, e), ox: lerp(viewFrom.ox, goal.ox, e), oy: lerp(viewFrom.oy, goal.oy, e) };
+    } else { view = goal; viewFrom = null; }
+    const W = canvas.clientWidth, H = canvas.clientHeight;
+    camera.left = -view.ox / view.scale; camera.right = (W - view.ox) / view.scale;
+    camera.top = view.oy / view.scale; camera.bottom = -(H - view.oy) / view.scale;
+    camera.updateProjectionMatrix();
     renderer.render(scene, camera);
 
     // On slow devices give up sharpness before smoothness.
-    if (busy) {
-      if (last && t - last > 24) slow++; else slow = Math.max(0, slow - 1);
-      if (slow > 25 && ratioCap > 1) { ratioCap = 1; slow = 0; resize(); }
-      last = t;
-      wake();
-    } else last = 0;
+    if (last && t - last > 24) slow++; else slow = Math.max(0, slow - 1);
+    last = t;
+    if (slow > 40 && ratioCap > 1) { ratioCap = 1; slow = 0; resize(); }
+    if (busy) wake(); else last = 0;
   }
-  function wake() { if (!raf && visible && !document.hidden) raf = requestAnimationFrame(draw); }
-
+  function wake() { if (!raf && visible && !document.hidden && chapter) raf = requestAnimationFrame(draw); }
   function resize() {
     renderer.setPixelRatio(Math.min(devicePixelRatio, ratioCap));
     renderer.setSize(canvas.clientWidth, canvas.clientHeight, false);
-    if (view) draw();
+    // Resizing clears the canvas, so repaint in the same frame.
+    if (view && !raf) draw();
   }
 
-  const ray = new Raycaster(), ndc = new Vector2();
+  const ray = new Raycaster(), point = new Vector2();
   function pick(e) {
+    if (chapter !== 'hero') return -1;
     const b = canvas.getBoundingClientRect();
-    ndc.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2);
-    ray.setFromCamera(ndc, camera);
-    blocks.boundingSphere = null;
-    const hit = ray.intersectObjects([blocks, ...props])[0];
-    if (!hit) return -1;
-    return hit.object === blocks ? areaOf(hit.instanceId) : hit.object.userData.area ?? -1;
+    point.set(((e.clientX - b.left) / b.width) * 2 - 1, 1 - ((e.clientY - b.top) / b.height) * 2);
+    ray.setFromCamera(point, camera);
+    return ray.intersectObjects(models.map((m) => m.group))[0]?.object.userData.index ?? -1;
   }
-  const raise = (area) => { if (area !== raised) { raised = area; wake(); } };
+  const raise = (i) => { if (i !== raised) { raised = i; wake(); } };
   canvas.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || !view) return;
-    const area = active() ? pick(e) : -1;
-    canvas.style.cursor = area >= 0 ? 'pointer' : '';
-    raise(area);
+    const i = pick(e);
+    canvas.style.cursor = i >= 0 ? 'pointer' : '';
+    raise(i);
   });
   canvas.addEventListener('pointerleave', () => raise(-1));
-  canvas.addEventListener('click', (e) => {
-    const area = active() ? pick(e) : -1;
-    raise(-1);
-    if (area >= 0) onPick(area);
-  });
+  canvas.addEventListener('click', (e) => { const i = pick(e); raise(-1); if (i >= 0) onPick(i); });
 
   new ResizeObserver(resize).observe(canvas);
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); }).observe(canvas);
-  document.addEventListener('visibilitychange', wake);
+  new IntersectionObserver(([e]) => { visible = e.isIntersecting; last = 0; wake(); }).observe(canvas);
+  document.addEventListener('visibilitychange', () => { last = 0; wake(); });
   resize();
-  return { show, raise };
+  return { show, raise, pause(on) { paused = on; last = 0; wake(); } };
 }
