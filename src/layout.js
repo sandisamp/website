@@ -10,58 +10,32 @@ export const COLORS = {
 };
 // The three kinds of work shown on the stage. Block counts are illustrative, not statistics.
 export const AREAS = [
-  { name: 'HPC scheduling', color: COLORS.marigold, blocks: 18 },
-  { name: 'OpenShift', color: COLORS.red, blocks: 12 },
-  { name: 'IBM Z', color: COLORS.blue, blocks: 6 },
+  { id: 'scheduling', name: 'Job scheduling', color: COLORS.marigold, blocks: 18 },
+  { id: 'openshift', name: 'OpenShift', color: COLORS.red, blocks: 12 },
+  { id: 'ibm-z', name: 'IBM Z', color: COLORS.blue, blocks: 6 },
 ];
 export const jobs = AREAS.flatMap((a, home) => Array.from({ length: a.blocks }, () => ({ home })));
 export const colors = jobs.map((j) => AREAS[j.home].color);
 
 export const BLOCK = { w: 1, h: 0.62, d: 1 };
 const PITCH_XZ = 1.08, PITCH_Y = 0.64, PLINTH = 0.45;
-export const CAPACITY = 45; // 3 x 3 footprint, 5 layers
 
-/** Assign each job to an open machine, or to the waiting lane when none is open. */
-export function place(jobs, open, policy = 'group') {
-  const count = open.map(() => 0);
-  let waiting = 0;
-  const fewest = () => {
-    let best = -1;
-    open.forEach((isOpen, m) => {
-      if (isOpen && count[m] < CAPACITY && (best < 0 || count[m] < count[best])) best = m;
-    });
-    return best;
-  };
-  return jobs.map((job) => {
-    let m;
-    if (policy === 'pack') m = open.findIndex((o, i) => o && count[i] < CAPACITY);
-    else if (policy === 'group' && open[job.home] && count[job.home] < CAPACITY) m = job.home;
-    else m = fewest();
-    return m < 0 ? { machine: null, slot: waiting++ } : { machine: m, slot: count[m]++ };
-  });
-}
-
-export const machinesAt = (narrow) =>
-  narrow ? [[0, 0], [-2.65, 2.7], [2.65, 2.7]] : [[-5.4, 0], [0, 0], [5.4, 0]];
-const CORDON = [5.4, 8.1];
+/** Where each area stands: r, f. The fourth spot is the part still being built. */
+export const SPOTS = [[-2.9, 0], [2.9, 0], [-2.9, 7.9]];
+export const BUILDING = [2.9, 7.9];
 
 const CELLS = [[-1, -1], [-1, 0], [0, -1], [-1, 1], [0, 0], [1, -1], [0, 1], [1, 0], [1, 1]];
-export function slotPos(machine, slot, narrow) {
-  if (machine === null) {
-    const perRow = 6, row = Math.floor(slot / perRow), col = slot % perRow;
-    const step = PITCH_XZ / S;
-    const r0 = narrow ? -4.2 : -7.1, f0 = narrow ? 7.4 : 5;
-    return at(r0 + col * step + (row % 2) * (step / 2), f0 + (row * step) / 2);
-  }
-  const c = at(...machinesAt(narrow)[machine]);
-  const [i, k] = CELLS[slot % 9];
-  return { x: c.x + i * PITCH_XZ, y: PLINTH + Math.floor(slot / 9) * PITCH_Y, z: c.z + k * PITCH_XZ };
+/** Position n in a stack standing at (r, f): three by three, layer by layer. */
+export function stackPos([r, f], n) {
+  const c = at(r, f);
+  const [i, k] = CELLS[n % 9];
+  return { x: c.x + i * PITCH_XZ, y: PLINTH + Math.floor(n / 9) * PITCH_Y, z: c.z + k * PITCH_XZ };
 }
 
 const boxAt = (r, f, w, h, d, color, y = 0, extra) => ({ ...at(r, f, y), w, h, d, color, ...extra });
 
 export function cordonProps(r, f, plinth = COLORS.pale, band = COLORS.marigold) {
-  const c = at(r, f), e = 1.95, H = 1.25, out = [];
+  const c = at(r, f), e = 1.95, H = 1.1, out = [];
   const post = (i, k) => out.push({ x: c.x + i * e, y: 0, z: c.z + k * e, w: 0.16, h: H, d: 0.16, color: COLORS.ink });
   const tape = (i, k, alongX) => out.push({
     x: c.x + i * e, y: H - 0.42, z: c.z + k * e,
@@ -73,15 +47,16 @@ export function cordonProps(r, f, plinth = COLORS.pale, band = COLORS.marigold) 
   return out;
 }
 
-/** The hero: three machines, a waiting lane and, on wide screens, the cordoned one. */
-export function hero(placements, open, narrow) {
-  const props = machinesAt(narrow).map(([r, f], m) =>
-    boxAt(r, f, 3.4, PLINTH, 3.4, open[m] ? COLORS.petrol : COLORS.pale, 0, { machine: m }));
-  if (!narrow) props.push(...cordonProps(...CORDON));
+/** The hero: one stack per kind of work, and one taped-off spot under construction. */
+export function hero(jobs) {
+  const n = [0, 0, 0];
   return {
-    view: narrow ? { r0: -5.3, r1: 5.3, y0: -7.1, y1: 3.9 } : { r0: -8.2, r1: 8.2, y0: -6.5, y1: 4.1 },
-    props,
-    blocks: placements.map((p) => ({ ...slotPos(p.machine, p.slot, narrow), s: 1 })),
+    view: { r0: -5.8, r1: 5.8, y0: -6.5, y1: 3.2 },
+    props: [
+      ...SPOTS.map(([r, f], area) => boxAt(r, f, 3.4, PLINTH, 3.4, COLORS.petrol, 0, { area })),
+      ...cordonProps(...BUILDING).map((p) => ({ ...p, area: 3 })),
+    ],
+    blocks: jobs.map((j) => ({ ...stackPos(SPOTS[j.home], n[j.home]++), s: 1 })),
   };
 }
 

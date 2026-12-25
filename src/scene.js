@@ -10,7 +10,7 @@ import { BLOCK, COLORS, PITCH } from './layout.js';
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export function createScene({ canvas, fit, colors, still, onPick, onMachine }) {
+export function createScene({ canvas, fit, colors, still, active, areaOf, onPick }) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -75,14 +75,14 @@ export function createScene({ canvas, fit, colors, still, onPick, onMachine }) {
     list.forEach((p, i) => {
       const m = props[i];
       m.material.color.set(p.color);
-      m.userData = { p, machine: p.machine, start: fresh && !still() ? now() : 0 };
+      m.userData = { p, area: p.area, start: fresh && !still() ? now() : 0 };
     });
   }
 
   const now = () => performance.now();
   const items = Array.from({ length: N + 1 }, () => ({ from: null, to: null, cur: null, t0: 0, dur: 0, arc: 0 }));
   const lift = new Float32Array(N);
-  let hovered = -1;
+  let raised = -1;
   let view = null, viewFrom = null, viewTo = null, viewStart = 0;
   let raf = 0, visible = true, slow = 0, last = 0;
   const dummy = new Object3D();
@@ -97,7 +97,7 @@ export function createScene({ canvas, fit, colors, still, onPick, onMachine }) {
     };
   }
 
-  function show(layout, key, { mugAt, topDown = false, hop = false } = {}) {
+  function show(layout, key, { mugAt, hop = false } = {}) {
     const t = now(), instant = still() || !view;
     setProps(layout.props, key);
     const target = [...layout.blocks, mugAt ? { ...mugAt, s: 1 } : { x: 0, y: 0, z: 0, s: 0 }];
@@ -109,7 +109,6 @@ export function createScene({ canvas, fit, colors, still, onPick, onMachine }) {
       if (d > 0.001 || to.s !== it.cur.s || hop) moving.push([i, d]);
       it.to = to;
     });
-    if (topDown) moving.sort((a, b) => (b[0] === N) - (a[0] === N) || items[b[0]].cur.y - items[a[0]].cur.y);
     const step = Math.min(28, 1050 / Math.max(1, moving.length));
     moving.forEach(([i, d], n) => {
       const it = items[i];
@@ -144,12 +143,12 @@ export function createScene({ canvas, fit, colors, still, onPick, onMachine }) {
         if (after >= 1) { it.dur = 0; it.cur = { ...it.to }; } else busy = true;
       }
       if (i === N) {
-        mug.position.set(it.cur.x, it.cur.y, it.cur.z);
+        mug.position.set(it.cur.x, it.cur.y + lift[0], it.cur.z);
         mug.scale.setScalar(Math.max(0.0001, 1.25 * it.cur.s));
         return;
       }
-      const goal = i === hovered ? 0.25 : 0;
-      lift[i] = still() ? goal : lerp(lift[i], goal, 0.3);
+      const goal = areaOf(i) === raised ? 0.3 : 0;
+      lift[i] = still() ? goal : lerp(lift[i], goal, 0.22);
       if (Math.abs(lift[i] - goal) > 0.004) busy = true; else lift[i] = goal;
       const h = BLOCK.h * it.cur.s * squash;
       dummy.position.set(it.cur.x, it.cur.y + h / 2 + lift[i], it.cur.z);
@@ -208,26 +207,26 @@ export function createScene({ canvas, fit, colors, still, onPick, onMachine }) {
     ray.setFromCamera(ndc, camera);
     blocks.boundingSphere = null;
     const hit = ray.intersectObjects([blocks, ...props])[0];
-    if (!hit) return {};
-    return hit.object === blocks ? { block: hit.instanceId } : { machine: hit.object.userData.machine };
+    if (!hit) return -1;
+    return hit.object === blocks ? areaOf(hit.instanceId) : hit.object.userData.area ?? -1;
   }
-  const setHover = (i) => { if (i !== hovered) { hovered = i; wake(); } };
+  const raise = (area) => { if (area !== raised) { raised = area; wake(); } };
   canvas.addEventListener('pointermove', (e) => {
     if (e.pointerType !== 'mouse' || !view) return;
-    const { block, machine } = pick(e);
-    canvas.style.cursor = block !== undefined || machine !== undefined ? 'pointer' : '';
-    setHover(block ?? -1);
+    const area = active() ? pick(e) : -1;
+    canvas.style.cursor = area >= 0 ? 'pointer' : '';
+    raise(area);
   });
-  canvas.addEventListener('pointerleave', () => { setHover(-1); });
+  canvas.addEventListener('pointerleave', () => raise(-1));
   canvas.addEventListener('click', (e) => {
-    const { block, machine } = pick(e);
-    setHover(-1);
-    if (block !== undefined) onPick(block); else if (machine !== undefined) onMachine(machine);
+    const area = active() ? pick(e) : -1;
+    raise(-1);
+    if (area >= 0) onPick(area);
   });
 
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); }).observe(canvas);
   document.addEventListener('visibilitychange', wake);
   resize();
-  return { show };
+  return { show, raise };
 }

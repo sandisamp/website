@@ -10,7 +10,7 @@
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://sanidhya.dev/">
 <meta property="og:title" content="Sanidhya | Software engineer">
-<meta property="og:description" content="Backend, automation and cloud. Drain a machine and see where the work goes.">
+<meta property="og:description" content="Backend, automation and cloud. OpenShift on IBM Z, job scheduling, and a blockchain in Go.">
 <meta property="og:image" content="https://sanidhya.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -26,7 +26,7 @@
 <header>
   <a class="brand" href="/">sanidhya.dev</a>
   <nav aria-label="Main">
-    <a href="#work">Work</a>
+    <a href="#scheduling">Work</a>
     <a class="opt" href="#experience">Experience</a>
     <a class="opt" href="#about">About</a>
     <a href="https://github.com/sandisamp">GitHub</a>
@@ -39,7 +39,7 @@
     <h1>Sanidhya</h1>
     <div class="hello">
       <p class="lead">I'm a software engineer at IBM in Bangalore, and a partner engineer for Red Hat. I build backend, automation and cloud tooling.</p>
-      <p>These blocks are jobs, coloured by the kind of work I do. Drain a machine and see where they go.</p>
+      <p>Each stack is one part of my work. Pick one to read about it.</p>
       <ul class="key ui">{{KEY}}</ul>
       <a class="tag ui" href="#next">This site is under construction. <span>See what's coming</span></a>
     </div>
@@ -48,23 +48,7 @@
     <div id="fit">{{DRAWINGS}}</div>
     <canvas id="canvas" aria-hidden="true"></canvas>
   </div>
-  <div id="controls" hidden>
-    <div class="machines">
-      <button type="button" data-machine="0"><span>Machine A<span class="jobs">{{N0}} jobs</span></span><span class="verb">Drain</span></button>
-      <button type="button" data-machine="1"><span>Machine B<span class="jobs">{{N1}} jobs</span></span><span class="verb">Drain</span></button>
-      <button type="button" data-machine="2"><span>Machine C<span class="jobs">{{N2}} jobs</span></span><span class="verb">Drain</span></button>
-    </div>
-    <div class="options">
-      <fieldset><legend class="vh">How to place the work</legend>
-        <label><input type="radio" name="policy" value="group" checked autocomplete="off">Group by type</label>
-        <label><input type="radio" name="policy" value="spread" autocomplete="off">Spread evenly</label>
-        <label><input type="radio" name="policy" value="pack" autocomplete="off">Pack tight</label>
-      </fieldset>
-      <button id="reset" type="button" hidden>Reset</button>
-      <p id="status" class="ui" role="status"></p>
-    </div>
-  </div>
-  <section class="chapter" id="work" data-chapter="cluster">
+  <section class="chapter" id="scheduling" data-chapter="cluster">
     <div class="copy">
       <h2 class="vh">Work</h2>
       <h3>Testing a job scheduler</h3>
@@ -72,13 +56,13 @@
       <p>That included Instant-CI, which lets developers run the build and tests in Docker, with a web page for following the results.</p>
     </div>
   </section>
-  <section class="chapter" data-chapter="partitions">
+  <section class="chapter" id="ibm-z" data-chapter="partitions">
     <div class="copy">
       <h3>Turning mainframe partitions into nodes</h3>
       <p>An IBM Z mainframe can be divided into logical partitions, or LPARs. At IBM I automated installing OpenShift on them with Ansible and Python, so a partition can join a cluster as a node.</p>
     </div>
   </section>
-  <section class="chapter" data-chapter="mainframe">
+  <section class="chapter" id="openshift" data-chapter="mainframe">
     <div class="copy">
       <h3>OpenShift on s390x</h3>
       <p>s390x is the processor architecture of IBM Z. I build and maintain OpenShift operators for it, including the one that checks clusters against security standards, and I work on the pipelines that test them.</p>
@@ -99,9 +83,7 @@
   <h2>Things I've built for myself</h2>
   <ul>
     <li><h3>blockchain-tut</h3><p>A blockchain in Go, built up package by package: core, crypto, network and types. This is the one I'm working on now.</p></li>
-    <li><h3>memb_express_flutter</h3><p>A personalised dictionary app, built with Flutter in 2020.</p></li>
-    <li><h3>Diabetes prediction</h3><p>Python classifiers for predicting type II diabetes, combined into an ensemble, from 2017.</p></li>
-    <li><h3>TravelBuddy</h3><p>An Android travel helper that finds nearby hotels and restaurants with Google Maps, from 2017.</p></li>
+    <li><h3>YTContext</h3><p>A Chrome extension that captured a frame from a YouTube video and used AI to pull out the code, links or tables on screen. I launched it in 2025 and have since shut it down.</p></li>
   </ul>
   <p class="all"><a class="btn" href="https://github.com/sandisamp">See more on GitHub</a></p>
 </section>
@@ -119,8 +101,8 @@
 
 <section class="next band grid" id="next">
   <div class="words">
-    <h2>This part is cordoned off</h2>
-    <p>In Kubernetes, you cordon a machine when you don't want new work placed on it yet. This site is still under construction, and three things are waiting to move in.</p>
+    <h2>I'm still building this part</h2>
+    <p>This site is under construction. Three things are on the way.</p>
   </div>
   <div class="cordon">{{CORDON}}</div>
   <ul class="waiting">

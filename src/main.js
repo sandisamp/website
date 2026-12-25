@@ -1,83 +1,39 @@
-import { place, slotPos, hero, cluster, partitions, mainframe, jobs, colors } from './layout.js';
+import { AREAS, SPOTS, stackPos, hero, cluster, partitions, mainframe, jobs, colors } from './layout.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-const narrow = matchMedia('(max-width: 899px)');
-const plural = (n) => `${n} job${n === 1 ? '' : 's'}`;
-const names = ['A', 'B', 'C'];
 
 /* ---------- Stage ---------- */
-const stage = $('#stage'), fit = $('#fit'), controls = $('#controls'), status = $('#status');
-const state = { open: [true, true, true], policy: 'group', chapter: 'hero' };
-let scene = null, placements = place(jobs, state.open, state.policy);
-
-const formations = {
-  hero: () => hero(placements, state.open, narrow.matches),
-  cluster: () => cluster(jobs),
-  partitions: () => partitions(jobs),
-  mainframe: () => mainframe(jobs),
-};
-
-function mugAt() {
-  const n = narrow.matches, count = [0, 0, 0];
-  for (const p of placements) if (p.machine !== null) count[p.machine]++;
-  const top = count.indexOf(Math.max(...count));
-  if (count[top]) return slotPos(top, Math.min(count[top], 44), n);
-  return slotPos(null, placements.length, n);
-}
+const stage = $('#stage'), fit = $('#fit');
+const formations = { hero, cluster, partitions, mainframe };
+const mug = stackPos(SPOTS[0], AREAS[0].blocks);
+let scene = null, chapter = 'hero';
 
 function render(opts) {
-  stage.dataset.chapter = state.chapter;
-  if (!scene) return;
-  const key = state.chapter + (state.chapter === 'hero' ? narrow.matches : '');
-  scene.show(formations[state.chapter](), key, { ...opts, mugAt: state.chapter === 'hero' ? mugAt() : null });
+  stage.dataset.chapter = chapter;
+  scene?.show(formations[chapter](jobs), chapter, { ...opts, mugAt: chapter === 'hero' ? mug : null });
 }
 
-function update(message) {
-  placements = place(jobs, state.open, state.policy);
-  const count = [0, 0, 0];
-  for (const p of placements) if (p.machine !== null) count[p.machine]++;
-  $$('[data-machine]').forEach((el, m) => {
-    el.classList.toggle('drained', !state.open[m]);
-    $('.jobs', el).textContent = state.open[m] ? plural(count[m]) : 'Drained, 0 jobs';
-    $('.verb', el).textContent = state.open[m] ? 'Drain' : 'Bring back';
-  });
-  $('#reset').hidden = state.open.every(Boolean) && state.policy === 'group';
-  status.textContent = message;
-  render({ topDown: true });
+// Picking a stack in the hero goes to the part of the page that explains it.
+const targets = [...AREAS.map((a) => a.id), 'next'];
+function visit(area) {
+  $(`#${targets[area]}`).scrollIntoView();
 }
-
-function toggle(m) {
-  const before = placements.filter((p) => p.machine === m).length;
-  state.open[m] = !state.open[m];
-  const left = names.filter((_, i) => state.open[i]);
-  update(!left.length ? `Nowhere to run. All ${jobs.length} jobs are waiting.`
-    : state.open[m] ? `Machine ${names[m]} is back and taking work.`
-    : `Machine ${names[m]} drained. ${plural(before)} moved to ${left.join(' and ')}.`);
-}
-$$('[data-machine]').forEach((b, m) => b.addEventListener('click', () => toggle(m)));
-$$('[name=policy]').forEach((r) => r.addEventListener('change', () => {
-  state.policy = r.value;
-  update({ group: 'Grouped by type of work.', spread: 'Spread evenly across the open machines.', pack: 'Packed onto as few machines as possible.' }[r.value]);
-}));
-$('#reset').addEventListener('click', () => {
-  state.open = [true, true, true]; state.policy = 'group';
-  $('[name=policy][value=group]').checked = true;
-  update('Everything is back where it started.');
-  $('[data-machine]').focus({ preventScroll: true });
+$$('.key a').forEach((a, i) => {
+  for (const type of ['pointerenter', 'focus']) a.addEventListener(type, () => { if (chapter === 'hero') scene?.raise(i); });
+  for (const type of ['pointerleave', 'blur']) a.addEventListener(type, () => scene?.raise(-1));
 });
 
 /* ---------- Chapters ---------- */
 const seen = new IntersectionObserver((entries) => {
-  for (const e of entries) if (e.isIntersecting && e.target.dataset.chapter !== state.chapter) {
-    state.chapter = e.target.dataset.chapter;
+  for (const e of entries) if (e.isIntersecting && e.target.dataset.chapter !== chapter) {
+    chapter = e.target.dataset.chapter;
     render();
   }
 }, { rootMargin: '-62% 0px -37% 0px' });
 $$('.chapter').forEach((s) => seen.observe(s));
-narrow.addEventListener('change', () => render());
 
 /* ---------- Load the 3D scene once the page has settled ---------- */
 async function start() {
@@ -86,17 +42,14 @@ async function start() {
     const canvas = $('#canvas');
     scene = createScene({
       canvas, fit, colors, still: () => reduced.matches,
-      // Tapping a block drains the machine it is sitting on.
-      onPick: (i) => { const m = placements[i].machine; if (state.chapter === 'hero' && m !== null) toggle(m); },
-      onMachine: (m) => { if (state.chapter === 'hero') toggle(m); },
+      active: () => chapter === 'hero', onPick: visit, areaOf: (i) => jobs[i].home,
     });
     canvas.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault(); scene = null; root.classList.remove('live'); controls.hidden = true;
+      e.preventDefault(); scene = null; root.classList.remove('live');
     });
     render();
-    controls.hidden = false;
     root.classList.add('live');
-    if (!reduced.matches && scrollY < 80) setTimeout(() => { if (state.chapter === 'hero') render({ hop: true }); }, 350);
+    if (!reduced.matches && scrollY < 80) setTimeout(() => { if (chapter === 'hero') render({ hop: true }); }, 350);
   } catch (err) {
     console.warn('3D stage unavailable, keeping the static drawing.', err);
   }
