@@ -5,6 +5,7 @@ import esbuild from 'esbuild';
 import sharp from 'sharp';
 import { WORK, C, viewOf, tapedOff, part } from './src/dioramas.js';
 import { drawing, shape } from './src/svg.js';
+import { character } from './src/character.js';
 
 await rm('dist', { recursive: true, force: true });
 await mkdir('dist/assets', { recursive: true });
@@ -38,7 +39,7 @@ const key = WORK.map((w, i) => `<li><a href="#${w.id}"><span class="swatch" data
 
 /* Pages */
 const vars = {
-  CSS: cssFile, JS: jsFile, FONT: font, DRAWINGS: drawings, CORDON: cordon, KEY: key,
+  CSS: cssFile, JS: jsFile, FONT: font, DRAWINGS: drawings, CHARACTER: character(), CORDON: cordon, KEY: key,
 };
 for (const page of ['index.html', '404.html']) {
   const html = (await readFile(`src/${page}`, 'utf8')).replace(/\{\{(\w+)\}\}/g, (_, k) => {
