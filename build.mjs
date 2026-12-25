@@ -3,13 +3,9 @@ import { readFile, writeFile, rm, mkdir, cp, readdir } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import esbuild from 'esbuild';
 import sharp from 'sharp';
-import { hero, years, partitions, mainframe, place, toJobs, projectOf, PROJECTS, COLORS, cordonProps, machinesAt } from './src/layout.js';
+import { hero, cluster, partitions, mainframe, place, jobs, colors, AREAS, COLORS, cordonProps, machinesAt } from './src/layout.js';
 import { drawing, box } from './src/svg.js';
 
-const pulls = JSON.parse(await readFile('data/pulls.json', 'utf8'));
-const jobs = toJobs(pulls);
-const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-const colors = pulls.map((p) => projectOf(p).color);
 const sin = Math.sin((32 * Math.PI) / 180);
 
 await rm('dist', { recursive: true, force: true });
@@ -29,10 +25,7 @@ const js = await esbuild.build({
   outdir: 'dist/assets', entryNames: '[name]-[hash]', chunkNames: '[name]-[hash]', metafile: true, legalComments: 'linked',
 });
 const jsFile = '/' + Object.entries(js.metafile.outputs).find(([, o]) => o.entryPoint === 'src/main.js')[0].replace('dist/', '');
-const portrait = sharp('src/profile.jpg').extract({ left: 90, top: 0, width: 640, height: 800 });
-const pics = {};
-for (const w of [400, 640]) for (const [ext, opt] of [['avif', { quality: 62 }], ['webp', { quality: 80 }], ['jpg', { quality: 82 }]])
-  pics[ext + w] = await hashed(`sanidhya-${w}`, ext, await portrait.clone().resize(w).toFormat(ext === 'jpg' ? 'jpeg' : ext, opt).toBuffer());
+const avatar = await readFile('src/avatar.svg', 'utf8');
 
 /* Drawings */
 const open = [true, true, true];
@@ -47,9 +40,12 @@ const heroSvg = (narrow) => {
     `<text x="${(r0 + r1) / 2}" y="${(((f0 + f1) / 2) * sin + 0.12).toFixed(2)}">Jobs wait here</text>`;
   return drawing({ ...hero(base, open, narrow), labels, extra }, colors, { cls: `d-hero ${narrow ? 'is-narrow' : 'is-wide'}` });
 };
-const bays = (p, b) => { b.sort((x, y) => x.x - y.x); return [p[0], p[1], p[2], b[0], p[3], b[1], p[4], b[2], p[5], p[6]]; };
+const bays = (p, b) => {
+  b.sort((m, n) => m.x - n.x || m.y - n.y);
+  return [p[0], p[1], p[2], b[0], b[1], p[3], b[2], b[3], p[4], b[4], b[5], p[5], p[6]];
+};
 const drawings = heroSvg(false) + heroSvg(true) +
-  drawing(years(jobs), colors, { cls: 'd-years' }) +
+  drawing(cluster(jobs), colors, { cls: 'd-cluster' }) +
   drawing(partitions(jobs), colors, { cls: 'd-partitions', order: bays }) +
   drawing(mainframe(jobs), colors, { cls: 'd-mainframe' });
 const cordon = drawing({ view: { r0: -3.7, r1: 3.7, y0: -2, y1: 3 }, props: cordonProps(0, 0, COLORS.pale, COLORS.ink), blocks: [] }, []);
@@ -63,23 +59,12 @@ const icon = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-0.9 -1.15 1.8 1.
 await writeFile('dist/favicon.svg', icon);
 await sharp(Buffer.from(icon), { density: 7200 }).resize(180, 180).flatten({ background: '#CBD8DA' }).png().toFile('dist/apple-touch-icon.png');
 
-/* Log */
-const count = (org) => pulls.filter((p) => p.repo.startsWith(org + '/')).length;
-const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' });
-const swatch = (org) => `<span class="swatch" data-c="${org}"></span>`;
-const row = (p) => {
-  const org = p.repo.split('/')[0];
-  return `<li data-p="${org}"><time datetime="${p.merged}">${day.format(new Date(p.merged))}</time><a href="https://github.com/${p.repo}/pull/${p.number}">${esc(p.title)}</a><span class="who ui">${swatch(org)}${PROJECTS[org].name}</span></li>`;
-};
-const byYear = Object.entries(Object.groupBy([...pulls].reverse(), (p) => p.merged.slice(0, 4))).sort((a, b) => b[0] - a[0]);
-const log = byYear.map(([y, list]) => `<div class="year"><h3>${y}</h3><ol>${list.map(row).join('')}</ol></div>`).join('');
-const filters = `<button type="button" data-filter="all" aria-pressed="true">All ${pulls.length}</button>` +
-  Object.entries(PROJECTS).map(([org, p]) => `<button type="button" data-filter="${org}" aria-pressed="false">${swatch(org)}${p.name} ${count(org)}</button>`).join('');
+const key = AREAS.map((a, i) => `<li><span class="swatch" data-c="${i}"></span>${a.name}</li>`).join('');
 
 /* Pages */
 const vars = {
-  CSS: cssFile, JS: jsFile, FONT: font, DRAWINGS: drawings, CORDON: cordon, LOST: lostSvg, LOG: log, FILTERS: filters,
-  TOTAL: pulls.length, PBS: count('openpbs'), OSH: count('openshift'), IBM: count('IBM'), ...pics,
+  CSS: cssFile, JS: jsFile, FONT: font, DRAWINGS: drawings, CORDON: cordon, LOST: lostSvg, AVATAR: avatar, KEY: key,
+  ...Object.fromEntries(AREAS.map((a, i) => ['N' + i, a.blocks])),
 };
 for (const page of ['index.html', '404.html']) {
   const html = (await readFile(`src/${page}`, 'utf8')).replace(/\{\{(\w+)\}\}/g, (_, k) => {

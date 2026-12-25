@@ -1,9 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
-import { place, toJobs, hero, yearsOf, CAPACITY } from '../src/layout.js';
-
-const jobs = toJobs(JSON.parse(readFileSync(new URL('../data/pulls.json', import.meta.url))));
+import { place, jobs, hero, cluster, partitions, mainframe, CAPACITY } from '../src/layout.js';
 
 test('every job is placed exactly once, on an open machine, in every state', () => {
   for (const policy of ['group', 'spread', 'pack']) for (let bits = 0; bits < 8; bits++) {
@@ -22,8 +19,8 @@ test('every job is placed exactly once, on an open machine, in every state', () 
   }
 });
 
-test('grouped placement is a truthful chart of the data', () => {
-  const out = place(jobs, [true, true, true], 'group');
-  out.forEach((p, i) => assert.equal(p.machine, jobs[i].home));
-  assert.equal(yearsOf(jobs).reduce((n, [, c]) => n + c, 0), jobs.filter((j) => j.home === 0).length);
+test('each chapter shows only its own kind of work', () => {
+  [cluster, mainframe, partitions].forEach((formation, home) => {
+    formation(jobs).blocks.forEach((b, i) => assert.equal(b.s > 0, jobs[i].home === home));
+  });
 });

@@ -10,7 +10,7 @@ import { BLOCK, COLORS, PITCH } from './layout.js';
 const ease = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export function createScene({ canvas, fit, colors, still, onHover, onPick, onMachine }) {
+export function createScene({ canvas, fit, colors, still, onPick, onMachine }) {
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
@@ -217,18 +217,17 @@ export function createScene({ canvas, fit, colors, still, onHover, onPick, onMac
     const { block, machine } = pick(e);
     canvas.style.cursor = block !== undefined || machine !== undefined ? 'pointer' : '';
     setHover(block ?? -1);
-    onHover(block, e);
   });
-  canvas.addEventListener('pointerleave', () => { setHover(-1); onHover(undefined); });
+  canvas.addEventListener('pointerleave', () => { setHover(-1); });
   canvas.addEventListener('click', (e) => {
     const { block, machine } = pick(e);
-    if (block !== undefined) { setHover(block); onPick(block, e); }
-    else { setHover(-1); onPick(undefined); if (machine !== undefined) onMachine(machine); }
+    setHover(-1);
+    if (block !== undefined) onPick(block); else if (machine !== undefined) onMachine(machine);
   });
 
   new ResizeObserver(resize).observe(canvas);
   new IntersectionObserver(([e]) => { visible = e.isIntersecting; wake(); }).observe(canvas);
   document.addEventListener('visibilitychange', wake);
   resize();
-  return { show, setHover };
+  return { show };
 }

@@ -1,50 +1,21 @@
-import pulls from '../data/pulls.json';
-import { place, slotPos, hero, years, partitions, mainframe, toJobs, projectOf } from './layout.js';
+import { place, slotPos, hero, cluster, partitions, mainframe, jobs, colors } from './layout.js';
 
 const $ = (s, root = document) => root.querySelector(s);
 const $$ = (s, root = document) => [...root.querySelectorAll(s)];
 const root = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 const narrow = matchMedia('(max-width: 899px)');
-const jobs = toJobs(pulls);
 const plural = (n) => `${n} job${n === 1 ? '' : 's'}`;
 const names = ['A', 'B', 'C'];
 
-/* ---------- Full log: filters and "show all" ---------- */
-{
-  const log = $('#log'), rows = $$('[data-p]', log), more = $('#more'), LATEST = 10;
-  let project = 'all', open = false;
-  const apply = () => {
-    let shown = 0;
-    for (const li of rows) {
-      const match = project === 'all' || li.dataset.p === project;
-      li.hidden = !match || (!open && project === 'all' && shown >= LATEST);
-      if (!li.hidden) shown++;
-    }
-    for (const g of $$('.year', log)) g.hidden = !$('[data-p]:not([hidden])', g);
-    more.hidden = open || project !== 'all';
-  };
-  for (const b of $$('[data-filter]')) b.addEventListener('click', () => {
-    project = b.dataset.filter;
-    for (const o of $$('[data-filter]')) o.setAttribute('aria-pressed', o === b);
-    apply();
-  });
-  more.addEventListener('click', () => {
-    open = true; apply();
-    $('a', rows[LATEST]).focus({ preventScroll: true });
-  });
-  $('#filters').hidden = false;
-  apply();
-}
-
 /* ---------- Stage ---------- */
-const stage = $('#stage'), fit = $('#fit'), controls = $('#controls'), status = $('#status'), ticket = $('#ticket');
+const stage = $('#stage'), fit = $('#fit'), controls = $('#controls'), status = $('#status');
 const state = { open: [true, true, true], policy: 'group', chapter: 'hero' };
-let scene = null, placements = place(jobs, state.open, state.policy), pinned = false;
+let scene = null, placements = place(jobs, state.open, state.policy);
 
 const formations = {
   hero: () => hero(placements, state.open, narrow.matches),
-  years: () => years(jobs),
+  cluster: () => cluster(jobs),
   partitions: () => partitions(jobs),
   mainframe: () => mainframe(jobs),
 };
@@ -75,7 +46,6 @@ function update(message) {
   });
   $('#reset').hidden = state.open.every(Boolean) && state.policy === 'group';
   status.textContent = message;
-  closeTicket();
   render({ topDown: true });
 }
 
@@ -90,7 +60,7 @@ function toggle(m) {
 $$('[data-machine]').forEach((b, m) => b.addEventListener('click', () => toggle(m)));
 $$('[name=policy]').forEach((r) => r.addEventListener('change', () => {
   state.policy = r.value;
-  update({ group: 'Grouped by project.', spread: 'Spread evenly across the open machines.', pack: 'Packed onto as few machines as possible.' }[r.value]);
+  update({ group: 'Grouped by type of work.', spread: 'Spread evenly across the open machines.', pack: 'Packed onto as few machines as possible.' }[r.value]);
 }));
 $('#reset').addEventListener('click', () => {
   state.open = [true, true, true]; state.policy = 'group';
@@ -99,34 +69,10 @@ $('#reset').addEventListener('click', () => {
   $('[data-machine]').focus({ preventScroll: true });
 });
 
-/* ---------- Ticket: details for one block ---------- */
-const day = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-function openTicket(i, e) {
-  const p = pulls[i], project = projectOf(p);
-  $('.t-project', ticket).textContent = project.name;
-  $('.swatch', ticket).dataset.c = p.repo.split('/')[0];
-  const a = $('a', ticket);
-  a.textContent = p.title;
-  a.href = `https://github.com/${p.repo}/pull/${p.number}`;
-  $('.t-date', ticket).textContent = `Merged ${day.format(new Date(p.merged))}`;
-  ticket.hidden = false;
-  ticket.classList.toggle('pinned', pinned);
-  const s = stage.getBoundingClientRect();
-  if (!narrow.matches) {
-    const x = Math.min(e.clientX - s.left + 20, s.width - ticket.offsetWidth - 16);
-    const y = Math.min(e.clientY - s.top + 20, s.height - ticket.offsetHeight - 16);
-    ticket.style.transform = `translate(${x}px, ${y}px)`;
-  } else ticket.style.transform = '';
-}
-function closeTicket() { pinned = false; ticket.hidden = true; scene?.setHover(-1); }
-$('.close', ticket).addEventListener('click', closeTicket);
-addEventListener('keydown', (e) => { if (e.key === 'Escape') closeTicket(); });
-
 /* ---------- Chapters ---------- */
 const seen = new IntersectionObserver((entries) => {
   for (const e of entries) if (e.isIntersecting && e.target.dataset.chapter !== state.chapter) {
     state.chapter = e.target.dataset.chapter;
-    closeTicket();
     render();
   }
 }, { rootMargin: '-62% 0px -37% 0px' });
@@ -139,13 +85,13 @@ async function start() {
     const { createScene } = await import('./scene.js');
     const canvas = $('#canvas');
     scene = createScene({
-      canvas, fit, colors: pulls.map((p) => projectOf(p).color), still: () => reduced.matches,
-      onHover: (i, e) => { if (pinned) return; if (i === undefined) ticket.hidden = true; else openTicket(i, e); },
-      onPick: (i, e) => { if (i === undefined) closeTicket(); else { pinned = true; openTicket(i, e); } },
+      canvas, fit, colors, still: () => reduced.matches,
+      // Tapping a block drains the machine it is sitting on.
+      onPick: (i) => { const m = placements[i].machine; if (state.chapter === 'hero' && m !== null) toggle(m); },
       onMachine: (m) => { if (state.chapter === 'hero') toggle(m); },
     });
     canvas.addEventListener('webglcontextlost', (e) => {
-      e.preventDefault(); scene = null; root.classList.remove('live'); controls.hidden = true; closeTicket();
+      e.preventDefault(); scene = null; root.classList.remove('live'); controls.hidden = true;
     });
     render();
     controls.hidden = false;
@@ -162,4 +108,17 @@ if (document.readyState === 'complete') idle(start); else addEventListener('load
 {
   const cordon = $('.cordon');
   new IntersectionObserver(([e], o) => { if (e.isIntersecting) { cordon.classList.add('sway'); o.disconnect(); } }, { threshold: 0.5 }).observe(cordon);
+}
+
+/* ---------- The portrait looks toward the pointer ---------- */
+{
+  const avatar = $('.avatar');
+  addEventListener('pointermove', (e) => {
+    if (reduced.matches || e.pointerType !== 'mouse') return;
+    const b = avatar.getBoundingClientRect();
+    if (b.bottom < 0 || b.top > innerHeight) return;
+    const clamp = (n) => Math.max(-1, Math.min(1, n));
+    avatar.style.setProperty('--x', clamp((e.clientX - b.left - b.width / 2) / 420).toFixed(3));
+    avatar.style.setProperty('--y', clamp((e.clientY - b.top - b.height * 0.48) / 340).toFixed(3));
+  }, { passive: true });
 }

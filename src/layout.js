@@ -8,12 +8,14 @@ export const COLORS = {
   ink: '#0B2730', petrol: '#123C49', pale: '#C2D0D3',
   marigold: '#F4B223', red: '#C92A1A', blue: '#1D5BC4',
 };
-export const PROJECTS = {
-  openpbs: { name: 'OpenPBS', color: COLORS.marigold, home: 0 },
-  openshift: { name: 'OpenShift', color: COLORS.red, home: 1 },
-  IBM: { name: 'IBM Ansible', color: COLORS.blue, home: 2 },
-};
-export const projectOf = (pull) => PROJECTS[pull.repo.split('/')[0]];
+// The three kinds of work shown on the stage. Block counts are illustrative, not statistics.
+export const AREAS = [
+  { name: 'HPC scheduling', color: COLORS.marigold, blocks: 18 },
+  { name: 'OpenShift', color: COLORS.red, blocks: 12 },
+  { name: 'IBM Z', color: COLORS.blue, blocks: 6 },
+];
+export const jobs = AREAS.flatMap((a, home) => Array.from({ length: a.blocks }, () => ({ home })));
+export const colors = jobs.map((j) => AREAS[j.home].color);
 
 export const BLOCK = { w: 1, h: 0.62, d: 1 };
 const PITCH_XZ = 1.08, PITCH_Y = 0.64, PLINTH = 0.45;
@@ -83,25 +85,22 @@ export function hero(placements, open, narrow) {
   };
 }
 
-export const yearsOf = (jobs) => {
-  const out = new Map();
-  for (const j of jobs) if (j.home === 0) out.set(j.year, (out.get(j.year) || 0) + 1);
-  return [...out].sort((a, b) => a[0] - b[0]);
-};
-
 const hidden = { x: 0, y: 0, z: 0, s: 0 };
 
-export function years(jobs) {
-  const cols = yearsOf(jobs), seen = {}, x = (i) => (i - (cols.length - 1) / 2) * 2.35;
+/** A small compute cluster: nine nodes, two jobs on each. */
+export function cluster(jobs) {
+  const gap = 2.15, node = (i) => ({ x: ((i % 3) - 1) * gap, z: (Math.floor(i / 3) - 1) * gap });
+  const order = [0, 1, 3, 2, 4, 6, 5, 7, 8];
+  let n = 0;
   return {
-    view: { r0: -5.9, r1: 5.9, y0: -2.1, y1: 8.6 },
-    props: cols.map((_, i) => boxAt(x(i), 0, 1.35, 0.2, 1.35, COLORS.petrol)),
+    view: { r0: -5, r1: 5, y0: -3.1, y1: 4 },
+    props: order.map((i) => ({ ...node(i), y: 0, w: 1.6, h: 0.3, d: 1.6, color: COLORS.petrol })),
     blocks: jobs.map((j) => {
       if (j.home !== 0) return hidden;
-      const n = (seen[j.year] = (seen[j.year] ?? -1) + 1);
-      return { ...at(x(cols.findIndex((c) => c[0] === j.year)), 0, 0.2 + n * PITCH_Y), s: 1 };
+      const k = n++;
+      return { ...node(order[k % 9]), y: 0.3 + Math.floor(k / 9) * PITCH_Y * 1.15, s: 1.15 };
     }),
-    labels: cols.map(([year, n], i) => ({ r: x(i), f: 1.9, text: String(year), sub: `${n}` })),
+    labels: [],
   };
 }
 
@@ -117,7 +116,11 @@ export function partitions(jobs) {
       ...xs.map(wall),
       { x: 0, y: 0.25 + H, z: 0, w: 3 * bay + 0.16, h: 0.16, d: D, color: c },
     ],
-    blocks: jobs.map((j) => (j.home === 2 ? { x: (n++ - 1) * bay, y: 0.25, z: 0.28, s: 1.45 } : hidden)),
+    blocks: jobs.map((j) => {
+      if (j.home !== 2) return hidden;
+      const k = n++;
+      return { x: ((k % 3) - 1) * bay, y: 0.25 + Math.floor(k / 3) * PITCH_Y * 1.4, z: 0.28, s: 1.4 };
+    }),
     labels: [],
   };
 }
@@ -127,9 +130,11 @@ export function mainframe(jobs) {
   return {
     view: { r0: -4.6, r1: 4.6, y0: -3.1, y1: 3.5 },
     props: [{ x: 0, y: 0, z: 0, w: 9, h: PLINTH, d: 2.3, color: COLORS.petrol }],
-    blocks: jobs.map((j) => (j.home === 1 ? { x: (n++ - 2) * 1.72, y: PLINTH, z: 0, s: 1.4 } : hidden)),
+    blocks: jobs.map((j) => {
+      if (j.home !== 1) return hidden;
+      const k = n++;
+      return { x: ((k % 6) - 2.5) * 1.46, y: PLINTH + Math.floor(k / 6) * PITCH_Y * 1.25, z: 0, s: 1.25 };
+    }),
     labels: [],
   };
 }
-
-export const toJobs = (pulls) => pulls.map((p) => ({ home: projectOf(p).home, year: +p.merged.slice(0, 4) }));
