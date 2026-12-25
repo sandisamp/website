@@ -100,6 +100,8 @@ fieldset input { width: 18px; height: 18px; margin: 0; accent-color: var(--ink);
 
 /* Own projects */
 .own { background: var(--panel); }
+.jobs-held { background: var(--ground); }
+.jobs-held h3 + p { margin-top: 10px; color: var(--ink-soft); }
 .own .all { grid-column: 1 / -1; }
 .own h2 { grid-column: 1 / 11; margin-bottom: clamp(40px, 5vw, 80px); }
 .own ul { grid-column: 1 / -1; }

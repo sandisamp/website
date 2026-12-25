@@ -27,6 +27,7 @@
   <a class="brand" href="/">sanidhya.dev</a>
   <nav aria-label="Main">
     <a href="#work">Work</a>
+    <a class="opt" href="#experience">Experience</a>
     <a class="opt" href="#about">About</a>
     <a href="https://github.com/sandisamp">GitHub</a>
     <a href="https://linkedin.com/in/sanidhya-s">LinkedIn</a>
@@ -37,7 +38,7 @@
   <section class="intro chapter" data-chapter="hero">
     <h1>Sanidhya</h1>
     <div class="hello">
-      <p class="lead">I'm a software engineer in Bangalore, working at Red Hat. I build backend, automation and cloud tooling.</p>
+      <p class="lead">I'm a software engineer at IBM in Bangalore, and a partner engineer for Red Hat. I build backend, automation and cloud tooling.</p>
       <p>These blocks are jobs, coloured by the kind of work I do. Drain a machine and see where they go.</p>
       <ul class="key ui">{{KEY}}</ul>
       <a class="tag ui" href="#next">This site is under construction. <span>See what's coming</span></a>
@@ -67,23 +68,32 @@
     <div class="copy">
       <h2 class="vh">Work</h2>
       <h3>Testing a job scheduler</h3>
-      <p>OpenPBS decides which jobs run where on high-performance computing clusters. I contributed to it for several years, mostly on its tests, packaging and CI.</p>
-      <p>Part of that was a tool that lets developers run the CI on their own machine, in containers.</p>
+      <p>PBS decides which jobs run where on high-performance computing clusters. At Altair I worked on its test automation, packaging and CI, much of it in the open as OpenPBS.</p>
+      <p>That included Instant-CI, which lets developers run the build and tests in Docker, with a web page for following the results.</p>
     </div>
   </section>
   <section class="chapter" data-chapter="partitions">
     <div class="copy">
       <h3>Turning mainframe partitions into nodes</h3>
-      <p>An IBM Z mainframe can be divided into logical partitions, or LPARs. IBM's Ansible playbooks automate installing OpenShift on that hardware. I added support for using LPARs as cluster nodes.</p>
+      <p>An IBM Z mainframe can be divided into logical partitions, or LPARs. At IBM I automated installing OpenShift on them with Ansible and Python, so a partition can join a cluster as a node.</p>
     </div>
   </section>
   <section class="chapter" data-chapter="mainframe">
     <div class="copy">
       <h3>OpenShift on s390x</h3>
-      <p>s390x is the processor architecture of IBM Z. I help OpenShift run and get tested there, from release pipelines to the drivers that hand secrets to workloads.</p>
+      <p>s390x is the processor architecture of IBM Z. I build and maintain OpenShift operators for it, including the one that checks clusters against security standards, and I work on the pipelines that test them.</p>
     </div>
   </section>
 </div>
+
+<section class="own jobs-held band grid" id="experience">
+  <h2>Where I've worked and studied</h2>
+  <ul>
+    <li><div><h3>IBM</h3><p class="ui">Software engineer, 2022 to now</p></div><p>OpenShift on IBM Z, as a partner engineer for Red Hat. I also design proofs of concept for AI and cloud migration projects, including a fraud detection showcase that uses language models and retrieval on OpenShift.</p></li>
+    <li><div><h3>Altair</h3><p class="ui">Software developer, 2018 to 2022</p></div><p>Automation frameworks and CI/CD pipelines for PBS, backend improvements, and a full-stack test harness on OpenShift with Node.js and Vue.js.</p></li>
+    <li><div><h3>Manipal Institute of Technology</h3><p class="ui">B.Tech in Information Technology, 2014 to 2018</p></div><p>Twice a runner-up in Microsoft hackathons, in 2015 and 2016.</p></li>
+  </ul>
+</section>
 
 <section class="own band grid">
   <h2>Things I've built for myself</h2>
@@ -101,7 +111,7 @@
   <div class="about">
     <h2>Automate the dull parts</h2>
     <p>I like taking repetitive work out of the way so people can spend their time on what matters. That's the common thread in my work, from CI tools to cluster installs.</p>
-    <p>I work mostly with Python, Go, Shell and Ansible, on Kubernetes and OpenShift. I also use JavaScript, Node.js and Git.</p>
+    <p>I work mostly with Python, Go, Shell and Ansible, on Kubernetes and OpenShift. I also use JavaScript, Node.js, Docker and Jenkins.</p>
     <p>I'm currently getting deeper into Go, Kubernetes, Ansible and algorithms. I'd like to collaborate on backend frameworks, cloud native projects and blockchain.</p>
     <p>Away from work, I'm usually brewing coffee or playing PC games.</p>
   </div>
