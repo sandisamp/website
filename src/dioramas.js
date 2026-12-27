@@ -54,11 +54,11 @@ export function operators(time) {
   return parts;
 }
 
-/** Transactions pass through a model; suspicious ones are pushed off the belt. */
-export function fraud(time) {
+/** Data passes through a model; anything unusual is pushed off the belt. */
+export function aiPipeline(time) {
   const N = 7, GAP = 0.8, LEN = N * GAP, t = wrap(time, 7), parts = [plate()];
   parts.push(part('box', 0, 0.28, 0, 5, 0.5, 1.15, C.steel, { o: 1 }), part('box', 0, 0.78, 0, 5, 0.06, 1, C.ink, { o: 1 }));
-  // The tray for flagged transactions
+  // The tray for flagged items
   const tx = 1.35, tz = 1.72;
   parts.push(part('box', tx, 0.28, tz, 1.5, 0.08, 1.15, C.white, { o: 1 }), part('box', tx, 0.28, tz - 0.57, 1.5, 0.4, 0.07, C.white, { o: 1 }),
     part('box', tx - 0.75, 0.28, tz, 0.07, 0.4, 1.15, C.white, { o: 1 }));
@@ -156,11 +156,11 @@ export function harness(time) {
 // Newest work first. `still` is the moment shown when nothing may move.
 export const WORK = [
   { id: 'operators', name: 'OpenShift operators', color: C.red, frame: operators, still: 1.6, spot: [-3.95, 0] },
-  { id: 'fraud', name: 'AI fraud detection', color: C.green, frame: fraud, still: 4.35, spot: [3.95, 0] },
+  { id: 'ai-pipelines', name: 'MLOps and AI pipelines', color: C.green, frame: aiPipeline, still: 4.35, spot: [3.95, 0] },
   { id: 'mainframe', name: 'Mainframe installs', color: C.blue, frame: mainframe, still: 7, spot: [-3.95, 12.7] },
   { id: 'harness', name: 'Test harness', color: C.marigold, frame: harness, still: 5.9, spot: [3.95, 12.7] },
 ];
-export const LOOPS = { operators: 8, fraud: 7, mainframe: 10, harness: 9.6 };
+export const LOOPS = { operators: 8, 'ai-pipelines': 7, mainframe: 10, harness: 9.6 };
 
 export function viewOf(chapter) {
   const w = WORK.find((x) => x.id === chapter);

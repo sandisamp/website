@@ -65,7 +65,7 @@ h1 { font-size: var(--name); font-weight: 800; font-stretch: 125%; line-height: 
 #fit { position: absolute; left: calc(var(--side) + var(--wide) * .4); right: var(--side); top: calc(72px + var(--name)); bottom: 66px; }
 #stage:not([data-chapter=hero]) #fit { left: calc(var(--side) + var(--wide) * .42); right: var(--side); top: 12%; bottom: 9%; }
 #fit svg { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; }
-#stage[data-chapter=hero] .d-hero, #stage[data-chapter=operators] .d-operators, #stage[data-chapter=fraud] .d-fraud, #stage[data-chapter=mainframe] .d-mainframe, #stage[data-chapter=harness] .d-harness { opacity: 1; transition: opacity .35s .25s; }
+#stage[data-chapter=hero] .d-hero, #stage[data-chapter=operators] .d-operators, #stage[data-chapter=ai-pipelines] .d-ai-pipelines, #stage[data-chapter=mainframe] .d-mainframe, #stage[data-chapter=harness] .d-harness { opacity: 1; transition: opacity .35s .25s; }
 .shapes { vector-effect: non-scaling-stroke; }
 .shapes path { vector-effect: non-scaling-stroke; }
 .live .shapes { opacity: 0; transition: opacity .2s; }
